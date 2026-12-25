@@ -1,11 +1,3 @@
-// Copyright 2010, Shuo Chen.  All rights reserved.
-// http://code.google.com/p/muduo/
-//
-// Use of this source code is governed by a BSD-style license
-// that can be found in the License file.
-
-// Author: Shuo Chen (chenshuo at chenshuo dot com)
-
 #include "muduo/net/InetAddress.h"
 
 #include "muduo/base/Logging.h"
@@ -26,10 +18,10 @@ using namespace muduo::net;
 
 // 静态断言：发生在编译链接期间
 static_assert(sizeof(InetAddress) == sizeof(struct sockaddr_in6),"InetAddress is same size as sockaddr_in6");  // 静态断言ipv6地址的大小
-static_assert(offsetof(sockaddr_in, sin_family) == 0, "sin_family offset 0");       // 静态ipv4断言协议
-static_assert(offsetof(sockaddr_in6, sin6_family) == 0, "sin6_family offset 0");    // 静态ipv6断言协议
-static_assert(offsetof(sockaddr_in, sin_port) == 2, "sin_port offset 2");           // 静态端口
-static_assert(offsetof(sockaddr_in6, sin6_port) == 2, "sin6_port offset 2");        // 静态断言端口
+static_assert(offsetof(sockaddr_in, sin_family) == 0, "sin_family offset 0");       // 静态ipv4断言协议的偏移量
+static_assert(offsetof(sockaddr_in6, sin6_family) == 0, "sin6_family offset 0");    // 静态ipv6断言协议的偏移量
+static_assert(offsetof(sockaddr_in, sin_port) == 2, "sin_port offset 2");           // 静态端口的偏移量
+static_assert(offsetof(sockaddr_in6, sin6_port) == 2, "sin6_port offset 2");        // 静态断言端口的偏移量
 
 InetAddress::InetAddress(uint16_t portArg, bool loopbackOnly, bool ipv6)
 {

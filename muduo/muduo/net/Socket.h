@@ -62,10 +62,57 @@ namespace muduo
       void setKeepAlive(bool on);
 
     private:
-      const int sockfd_;
+      const int sockfd_;  // 文件描述符
     };
 
   }  // namespace net
 }  // namespace muduo
 
 #endif  // MUDUO_NET_SOCKET_H
+
+/*
+struct tcp_info
+{
+    uint8_t tcpi_state;          // TCP连接状态
+    uint8_t tcpi_ca_state;       // 拥塞控制状态
+    uint8_t tcpi_retransmits;    // 当前连续超时重传计数
+    uint8_t tcpi_probes;         // 未得到响应的探测次数
+    uint8_t tcpi_backoff;        // 重传退避指数
+    uint8_t tcpi_options;        // TCP选项
+
+    uint8_t tcpi_snd_wscale : 4; // 发送窗口缩放因子
+    uint8_t tcpi_rcv_wscale : 4; // 接收窗口缩放因子
+
+    uint32_t tcpi_rto;           // 重传超时时间
+    uint32_t tcpi_ato;           // 延迟确认定时参数
+
+    uint32_t tcpi_snd_mss;       // 发送MSS
+    uint32_t tcpi_rcv_mss;       // 接收MSS
+
+    uint32_t tcpi_unacked;       // 尚未确认的数据段数
+    uint32_t tcpi_sacked;        // SACK已确认的数据段数
+    uint32_t tcpi_lost;          // 当前判定丢失的数据段数
+    uint32_t tcpi_retrans;       // 当前在途重传数据段数
+    uint32_t tcpi_fackets;       // FACK相关字段（历史字段）
+
+    uint32_t tcpi_last_data_sent; // 距离上次发送数据的时间
+    uint32_t tcpi_last_ack_sent;  // 历史字段
+    uint32_t tcpi_last_data_recv; // 距离上次接收数据的时间
+    uint32_t tcpi_last_ack_recv;  // 距离上次收到ACK的时间
+
+    uint32_t tcpi_pmtu;          // 路径MTU
+    uint32_t tcpi_rcv_ssthresh;  // 接收窗口相关阈值
+    uint32_t tcpi_rtt;           // 平滑往返时间
+    uint32_t tcpi_rttvar;        // RTT变化估计值
+
+    uint32_t tcpi_snd_ssthresh;  // 慢启动阈值
+    uint32_t tcpi_snd_cwnd;      // 发送拥塞窗口
+    uint32_t tcpi_advmss;        // 通告MSS
+    uint32_t tcpi_reordering;    // 乱序相关阈值
+
+    uint32_t tcpi_rcv_rtt;       // 接收端RTT估计
+    uint32_t tcpi_rcv_space;     // 接收缓冲区调节相关指标
+
+    uint32_t tcpi_total_retrans; // 累计重传数据段数
+};
+*/

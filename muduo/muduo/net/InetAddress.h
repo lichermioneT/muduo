@@ -16,13 +16,13 @@ namespace muduo
       // struct sockaddr_in6*---struct sockaddr*
       const struct sockaddr* sockaddr_cast(const struct sockaddr_in6* addr);
     }
-
     // 这个类只允许：拷贝和赋值。
     // 成员属性只是一个sockaddr_in/sockaddr_in6结构体
     // 整个类主要是：初始化socaddr_in, sockaddr_in6。然后得到AF_INT,IP,PORT信息
     class InetAddress : public muduo::copyable
     {
     public:
+      // ######################构造函数
       // 1.通过端口就行构造
       explicit InetAddress(uint16_t port = 0, bool loopbackOnly = false, bool ipv6 = false);
 
@@ -31,14 +31,16 @@ namespace muduo
 
       // 3.直接进行赋值 ipv4
       explicit InetAddress(const struct sockaddr_in& addr)
-        : addr_(addr)
+        : addr_(addr)  // c11初始化列表
       { }
 
       // 4.直接进行赋值 ipv6
       explicit InetAddress(const struct sockaddr_in6& addr)
-        : addr6_(addr)
+        : addr6_(addr) // // c11初始化列表
       { }
 
+      
+      //########################ip和端口
       // 返回协议
       sa_family_t family() const { return addr_.sin_family; }
 
@@ -51,7 +53,10 @@ namespace muduo
       // 得到端口信息
       uint16_t port() const;
 
+      
+      // 套接字结构体
       // 这里是为了得到 整个ip地址，方便我们bind的时候直接得到。
+      // 这里已经强转为通用结构体
       const struct sockaddr* getSockAddr() const { return sockets::sockaddr_cast(&addr6_); }
 
       // 设置ipv6的地址
@@ -74,11 +79,10 @@ namespace muduo
         // 二选择一
         union
         {
-          struct sockaddr_in addr_;  
+          struct sockaddr_in addr_;  //
           struct sockaddr_in6 addr6_;
         };
     };
-
   }  // namespace net
 }  // namespace muduo
 

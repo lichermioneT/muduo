@@ -19,11 +19,13 @@
 using namespace muduo;
 using namespace muduo::net;
 
+// 关闭文件描述符
 Socket::~Socket()
 {
   sockets::close(sockfd_);
 }
 
+// 功能函数看看能不能获取tcpinfo的信息
 bool Socket::getTcpInfo(struct tcp_info* tcpi) const
 {
   socklen_t len = sizeof(*tcpi);
@@ -31,10 +33,14 @@ bool Socket::getTcpInfo(struct tcp_info* tcpi) const
   return ::getsockopt(sockfd_, SOL_TCP, TCP_INFO, tcpi, &len) == 0;
 }
 
+// 
 bool Socket::getTcpInfoString(char* buf, int len) const
 {
+  // tcpi传出参数
   struct tcp_info tcpi;
   bool ok = getTcpInfo(&tcpi);
+
+  // tcpi的信息格式化到缓冲区里面去
   if (ok)
   {
     snprintf(buf, len, "unrecovered=%u "
@@ -57,16 +63,19 @@ bool Socket::getTcpInfoString(char* buf, int len) const
   return ok;
 }
 
+// 将网络文件描述符和套接字地址进行bind
 void Socket::bindAddress(const InetAddress& addr)
 {
   sockets::bindOrDie(sockfd_, addr.getSockAddr());
 }
 
+// 让网络文件描述符进行监听 
 void Socket::listen()
 {
   sockets::listenOrDie(sockfd_);
 }
 
+// 获取新链接
 int Socket::accept(InetAddress* peeraddr)
 {
   struct sockaddr_in6 addr;
@@ -79,11 +88,14 @@ int Socket::accept(InetAddress* peeraddr)
   return connfd;
 }
 
+// TCP是全双工的：可读可写
+// 关闭写，继续可以读
 void Socket::shutdownWrite()
 {
   sockets::shutdownWrite(sockfd_);
 }
 
+// 功能函数
 void Socket::setTcpNoDelay(bool on)
 {
   int optval = on ? 1 : 0;
@@ -92,6 +104,7 @@ void Socket::setTcpNoDelay(bool on)
   // FIXME CHECK
 }
 
+// 设置端口复用
 void Socket::setReuseAddr(bool on)
 {
   int optval = on ? 1 : 0;
@@ -118,6 +131,7 @@ void Socket::setReusePort(bool on)
 #endif
 }
 
+// 功能函数
 void Socket::setKeepAlive(bool on)
 {
   int optval = on ? 1 : 0;

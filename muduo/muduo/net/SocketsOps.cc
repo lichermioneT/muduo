@@ -27,7 +27,6 @@ namespace
 
 typedef struct sockaddr SA;
 
-
 #if VALGRIND || defined (NO_ACCEPT4)
   void setNonBlockAndCloseOnExec(int sockfd)
   {
@@ -98,6 +97,9 @@ const struct sockaddr_in6* sockets::sockaddr_in6_cast(const struct sockaddr* add
   return static_cast<const struct sockaddr_in6*>(implicit_cast<const void*>(addr));
 }
 
+// 1.创建网络文件描述符
+// 2.网络文件描述符的属性已经设置好了
+// 3.明确是TCP协议
 int sockets::createNonblockingOrDie(sa_family_t family)
 {
 #if VALGRIND
@@ -119,6 +121,7 @@ int sockets::createNonblockingOrDie(sa_family_t family)
   return sockfd;
 }
 
+// bind:将网络文件描述符和网络地址进行bind
 void sockets::bindOrDie(int sockfd, const struct sockaddr* addr)
 {
     // 统一使用 IPv6 地址结构体的大小，兼容 IPv4 和 IPv6
@@ -134,6 +137,7 @@ void sockets::bindOrDie(int sockfd, const struct sockaddr* addr)
   }
 }
 
+// 网络文件描述符开始监听：全连接数量为5
 void sockets::listenOrDie(int sockfd)
 {
   int ret = ::listen(sockfd, SOMAXCONN); // 开始监听 SONAXCONN 5
@@ -143,6 +147,9 @@ void sockets::listenOrDie(int sockfd)
   }
 }
 
+// 接收新的链接到来
+// 这行代码是在服务端接收一个新的客户端连接（connfd），
+// 并在创建该连接套接字时原子地加上“非阻塞”和“执行时关闭”标志。
 int sockets::accept(int sockfd, struct sockaddr_in6* addr)
 {
   socklen_t addrlen = static_cast<socklen_t>(sizeof *addr);
@@ -150,6 +157,7 @@ int sockets::accept(int sockfd, struct sockaddr_in6* addr)
   int connfd = ::accept(sockfd, sockaddr_cast(addr), &addrlen);
   setNonBlockAndCloseOnExec(connfd);
 #else
+  // 得到新链接，同时设置文件描述符的属性
   int connfd = ::accept4(sockfd, sockaddr_cast(addr), &addrlen, SOCK_NONBLOCK | SOCK_CLOEXEC);
 #endif
   if (connfd < 0)
@@ -186,26 +194,31 @@ int sockets::accept(int sockfd, struct sockaddr_in6* addr)
   return connfd;
 }
 
+// 开始进行链接
 int sockets::connect(int sockfd, const struct sockaddr* addr)
 {
   return ::connect(sockfd, addr, static_cast<socklen_t>(sizeof(struct sockaddr_in6)));
 }
 
+// read
 ssize_t sockets::read(int sockfd, void *buf, size_t count)
 {
   return ::read(sockfd, buf, count);
 }
 
+// readv
 ssize_t sockets::readv(int sockfd, const struct iovec *iov, int iovcnt)
 {
   return ::readv(sockfd, iov, iovcnt);
 }
 
+// write
 ssize_t sockets::write(int sockfd, const void *buf, size_t count)
 {
   return ::write(sockfd, buf, count);
 }
 
+// 关闭 文件描述符
 void sockets::close(int sockfd)
 {
   if (::close(sockfd) < 0)
@@ -214,6 +227,8 @@ void sockets::close(int sockfd)
   }
 }
 
+// 关闭写方向，但是任然保留读数据的功能。
+// TCP是全双工的：可读可写
 void sockets::shutdownWrite(int sockfd)
 {
   if (::shutdown(sockfd, SHUT_WR) < 0)
@@ -222,10 +237,11 @@ void sockets::shutdownWrite(int sockfd)
   }
 }
 
-void sockets::toIpPort(char* buf, size_t size,
-                       const struct sockaddr* addr)
+// 取出ip和port
+// 127.0.0.1:8080
+void sockets::toIpPort(char* buf, size_t size, const struct sockaddr* addr)
 {
-  // ipv4
+  // ipv6
   if (addr->sa_family == AF_INET6)
   {
     buf[0] = '[';
@@ -247,6 +263,8 @@ void sockets::toIpPort(char* buf, size_t size,
   snprintf(buf+end, size-end, ":%u", port);
 }
 
+// 取出ip
+// 127.0.0.1
 void sockets::toIp(char* buf, size_t size, const struct sockaddr* addr)
 {
   if (addr->sa_family == AF_INET)
@@ -263,6 +281,8 @@ void sockets::toIp(char* buf, size_t size, const struct sockaddr* addr)
   }
 }
 
+// 赋值addr
+// 将ip，port赋值给addr
 void sockets::fromIpPort(const char* ip, uint16_t port, struct sockaddr_in* addr)
 {
   addr->sin_family = AF_INET;
@@ -273,6 +293,8 @@ void sockets::fromIpPort(const char* ip, uint16_t port, struct sockaddr_in* addr
   }
 }
 
+// 赋值addr_
+// 将ip,port赋值给addr
 void sockets::fromIpPort(const char* ip, uint16_t port, struct sockaddr_in6* addr)
 {
   addr->sin6_family = AF_INET6;
@@ -283,6 +305,8 @@ void sockets::fromIpPort(const char* ip, uint16_t port, struct sockaddr_in6* add
   }
 }
 
+// 一句话概括：这段代码的作用是读取并清空（消费掉）socket 上挂起的异步/底层错误码，
+// 调用失败时退化返回当前的 errno。
 int sockets::getSocketError(int sockfd)
 {
   int optval;
@@ -298,6 +322,8 @@ int sockets::getSocketError(int sockfd)
   }
 }
 
+// 1.客户端不会显示的bind,如果想看自己的系统分配的端口信息
+// 获取自己的ip和端口信息
 struct sockaddr_in6 sockets::getLocalAddr(int sockfd)
 {
   struct sockaddr_in6 localaddr;
@@ -310,6 +336,7 @@ struct sockaddr_in6 sockets::getLocalAddr(int sockfd)
   return localaddr;
 }
 
+// 获取对方的ip和端口
 struct sockaddr_in6 sockets::getPeerAddr(int sockfd)
 {
   struct sockaddr_in6 peeraddr;
@@ -324,8 +351,14 @@ struct sockaddr_in6 sockets::getPeerAddr(int sockfd)
 
 bool sockets::isSelfConnect(int sockfd)
 {
+  // 本地地址
   struct sockaddr_in6 localaddr = getLocalAddr(sockfd);
+
+  // 对端地址
   struct sockaddr_in6 peeraddr = getPeerAddr(sockfd);
+
+  // ipv4
+  // 判断两端的地址是否相同
   if (localaddr.sin6_family == AF_INET)
   {
     const struct sockaddr_in* laddr4 = reinterpret_cast<struct sockaddr_in*>(&localaddr);
@@ -333,7 +366,7 @@ bool sockets::isSelfConnect(int sockfd)
     return laddr4->sin_port == raddr4->sin_port
         && laddr4->sin_addr.s_addr == raddr4->sin_addr.s_addr;
   }
-  else if (localaddr.sin6_family == AF_INET6)
+  else if (localaddr.sin6_family == AF_INET6) // ipv6
   {
     return localaddr.sin6_port == peeraddr.sin6_port
         && memcmp(&localaddr.sin6_addr, &peeraddr.sin6_addr, sizeof localaddr.sin6_addr) == 0;
@@ -343,4 +376,3 @@ bool sockets::isSelfConnect(int sockfd)
     return false;
   }
 }
-
