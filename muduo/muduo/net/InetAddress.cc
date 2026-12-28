@@ -60,6 +60,7 @@ InetAddress::InetAddress(StringArg ip, uint16_t portArg, bool ipv6)
   }
 }
 
+// 127.0.0.1:8080
 string InetAddress::toIpPort() const
 {
   char buf[64] = "";  // 定义缓冲区
@@ -67,6 +68,7 @@ string InetAddress::toIpPort() const
   return buf;   // 返回给用户
 }
 
+// 127.0.0.1
 string InetAddress::toIp() const
 {
   char buf[64] = "";   // 定义缓冲区
@@ -74,12 +76,14 @@ string InetAddress::toIp() const
   return buf;  // 返回给用户
 }
 
+// IPV4的ip地址
 uint32_t InetAddress::ipv4NetEndian() const
 {
   assert(family() == AF_INET);  // 确保ipv4
   return addr_.sin_addr.s_addr; // ipv4的网络字节序
 }
 
+// 端口号
 uint16_t InetAddress::port() const
 {
   return sockets::networkToHost16(portNetEndian());  // port主机字节序

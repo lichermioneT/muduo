@@ -71,6 +71,11 @@ namespace muduo
 #endif  // MUDUO_NET_SOCKET_H
 
 /*
+  主要是创建文件描述符那一套，然后就是功能函数设置一些功能
+  这里面复用了SocketsOps里面的一些接口
+*/
+
+/*
 struct tcp_info
 {
     uint8_t tcpi_state;          // TCP连接状态

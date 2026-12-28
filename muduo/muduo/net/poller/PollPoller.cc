@@ -21,8 +21,7 @@ using namespace muduo::net;
 
 PollPoller::PollPoller(EventLoop* loop)
   : Poller(loop)
-{
-}
+{}
 
 PollPoller::~PollPoller() = default;
 
@@ -52,8 +51,7 @@ Timestamp PollPoller::poll(int timeoutMs, ChannelList* activeChannels)
   return now;
 }
 
-void PollPoller::fillActiveChannels(int numEvents,
-                                    ChannelList* activeChannels) const
+void PollPoller::fillActiveChannels(int numEvents, ChannelList* activeChannels) const
 {
   for (PollFdList::const_iterator pfd = pollfds_.begin();
       pfd != pollfds_.end() && numEvents > 0; ++pfd)

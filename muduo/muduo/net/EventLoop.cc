@@ -26,10 +26,14 @@ using namespace muduo::net;
 
 namespace
 {
-__thread EventLoop* t_loopInThisThread = 0;
+  // 这里的 __thread 是 GCC 支持的线程局部存储关键字。
+  __thread EventLoop* t_loopInThisThread = 0;
+  // 现代写法
+  // thread_local EventLoop* t_loopInThisThread = nullptr;
 
-const int kPollTimeMs = 10000;
+  const int kPollTimeMs = 10000; // 单次等待的时间10秒
 
+// 个专门用来“敲门/报数”的、不占 pipe 双 fd 开销的内核计数器。
 int createEventfd()
 {
   int evtfd = ::eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
@@ -44,16 +48,16 @@ int createEventfd()
 #pragma GCC diagnostic ignored "-Wold-style-cast"
 class IgnoreSigPipe
 {
- public:
-  IgnoreSigPipe()
-  {
-    ::signal(SIGPIPE, SIG_IGN);
-    // LOG_TRACE << "Ignore SIGPIPE";
-  }
-};
-#pragma GCC diagnostic error "-Wold-style-cast"
+  public:
+    IgnoreSigPipe()
+    {
+      ::signal(SIGPIPE, SIG_IGN);
+      // LOG_TRACE << "Ignore SIGPIPE";
+    }
+  };
+  #pragma GCC diagnostic error "-Wold-style-cast"
 
-IgnoreSigPipe initObj;
+  IgnoreSigPipe initObj;
 }  // namespace
 
 EventLoop* EventLoop::getEventLoopOfCurrentThread()
@@ -67,11 +71,22 @@ EventLoop::EventLoop()
     eventHandling_(false),
     callingPendingFunctors_(false),
     iteration_(0),
+
+    // 保存创建当前对象的线程ID
     threadId_(CurrentThread::tid()),
+
+    // 创建IO多路复用器
     poller_(Poller::newDefaultPoller(this)),
+
+    // 创建定时器队列
     timerQueue_(new TimerQueue(this)),
+
+    // 创建用于线程唤醒的eventfd
     wakeupFd_(createEventfd()),
+
+    // 将eventfd封装成Channel
     wakeupChannel_(new Channel(this, wakeupFd_)),
+    
     currentActiveChannel_(NULL)
 {
   LOG_DEBUG << "EventLoop created " << this << " in thread " << threadId_;
@@ -84,8 +99,7 @@ EventLoop::EventLoop()
   {
     t_loopInThisThread = this;
   }
-  wakeupChannel_->setReadCallback(
-      std::bind(&EventLoop::handleRead, this));
+  wakeupChannel_->setReadCallback(std::bind(&EventLoop::handleRead, this));
   // we are always reading the wakeupfd
   wakeupChannel_->enableReading();
 }
@@ -102,30 +116,46 @@ EventLoop::~EventLoop()
 
 void EventLoop::loop()
 {
+  // 防止重复进入事件循环
   assert(!looping_);
+
+  // 确保在所属线程中运行
   assertInLoopThread();
+
   looping_ = true;
   quit_ = false;  // FIXME: what if someone calls quit() before loop() ?
   LOG_TRACE << "EventLoop " << this << " start looping";
 
   while (!quit_)
   {
+    // 1. 清空上一次的就绪事件
     activeChannels_.clear();
+
+    // 2. 等待IO事件发生
     pollReturnTime_ = poller_->poll(kPollTimeMs, &activeChannels_);
+
+    // 3. 更新循环次数
+
     ++iteration_;
     if (Logger::logLevel() <= Logger::TRACE)
     {
       printActiveChannels();
     }
     // TODO sort channel by priority
+
+    // 4. 遍历所有就绪事件
     eventHandling_ = true;
     for (Channel* channel : activeChannels_)
     {
       currentActiveChannel_ = channel;
+
+       // 5. 调用对应的回调函数
       currentActiveChannel_->handleEvent(pollReturnTime_);
     }
     currentActiveChannel_ = NULL;
     eventHandling_ = false;
+
+    // 6. 执行待处理任务
     doPendingFunctors();
   }
 
@@ -257,8 +287,8 @@ void EventLoop::doPendingFunctors()
   callingPendingFunctors_ = true;
 
   {
-  MutexLockGuard lock(mutex_);
-  functors.swap(pendingFunctors_);
+    MutexLockGuard lock(mutex_);
+    functors.swap(pendingFunctors_);
   }
 
   for (const Functor& functor : functors)

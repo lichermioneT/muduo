@@ -22,6 +22,7 @@ using namespace muduo::net;
 
 // On Linux, the constants of poll(2) and epoll(4)
 // are expected to be the same.
+
 static_assert(EPOLLIN == POLLIN,        "epoll uses same flag values as poll");
 static_assert(EPOLLPRI == POLLPRI,      "epoll uses same flag values as poll");
 static_assert(EPOLLOUT == POLLOUT,      "epoll uses same flag values as poll");
@@ -31,9 +32,9 @@ static_assert(EPOLLHUP == POLLHUP,      "epoll uses same flag values as poll");
 
 namespace
 {
-const int kNew = -1;
-const int kAdded = 1;
-const int kDeleted = 2;
+  const int kNew = -1;
+  const int kAdded = 1;
+  const int kDeleted = 2;
 }
 
 EPollPoller::EPollPoller(EventLoop* loop)

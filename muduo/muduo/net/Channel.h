@@ -46,7 +46,7 @@ namespace muduo
         // 发生错误事件
         void setErrorCallback(EventCallback cb) { errorCallback_ = std::move(cb); }
 
-        // 只能指针！！！
+        // 智能指针！！！
         void tie(const std::shared_ptr<void>&);
 
         // 文件描述符
@@ -58,7 +58,7 @@ namespace muduo
         // 实际发了什么
         void set_revents(int revt) { revents_ = revt; } // used by pollers
 
-        // 没有事件发生
+        // 不关注任事件，这里置零
         bool isNoneEvent() const { return events_ == kNoneEvent; }
 
         // update()是更新到内核里面去
@@ -107,9 +107,10 @@ namespace muduo
         static string eventsToString(int fd, int ev);
 
         void update();
+        
         void handleEventWithGuard(Timestamp receiveTime);
         
-        // 事件常量
+        // 事件常量，属于整个类
         static const int kNoneEvent;  // 不关注任何事件
         static const int kReadEvent;  // 读事件
         static const int kWriteEvent; // 写事件

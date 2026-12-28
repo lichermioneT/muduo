@@ -17,6 +17,10 @@ namespace muduo
       // h to b e
       // host to big endpoint
 
+      // 64位主要是应用层，协议层的64位整数
+      // 32主要是ip地址
+      // 16主要是port端口
+
       // 主机--网络
       inline uint64_t hostToNetwork64(uint64_t host64)
       {
@@ -56,3 +60,6 @@ namespace muduo
 }  // namespace muduo
 
 #endif  // MUDUO_NET_ENDIAN_H
+
+// 命名空间muduo::net::sockets
+// 主要是 64位,32位,16位，无符号整型的网络字节序的转换

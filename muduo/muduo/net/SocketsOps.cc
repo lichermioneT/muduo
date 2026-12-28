@@ -14,7 +14,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <stdio.h>  // snprintf
+#include <stdio.h>    // snprintf
 #include <sys/socket.h>
 #include <sys/uio.h>  // readv
 #include <unistd.h>
@@ -24,27 +24,31 @@ using namespace muduo::net;
 
 namespace
 {
+  typedef struct sockaddr SA;
+  // using SA = strcut sockaddr;
 
-typedef struct sockaddr SA;
+  // 没有定义这两个宏，
+  // 就需要fcntl函数进行控制网络文件描述符的属性
+  #if VALGRIND || defined (NO_ACCEPT4)
+    void setNonBlockAndCloseOnExec(int sockfd)
+    {
+      // non-block
+      // 设置非阻塞
+      int flags = ::fcntl(sockfd, F_GETFL, 0); // 1.获取文件描述符的标志位
+      flags |= O_NONBLOCK;                     // 2.追加非阻塞
+      int ret = ::fcntl(sockfd, F_SETFL, flags); // 3.写回新标志
+      // FIXME check
 
-#if VALGRIND || defined (NO_ACCEPT4)
-  void setNonBlockAndCloseOnExec(int sockfd)
-  {
-    // non-block
-    int flags = ::fcntl(sockfd, F_GETFL, 0); // 1.获取文件描述符的标志位
-    flags |= O_NONBLOCK;                     // 2.追加非阻塞
-    int ret = ::fcntl(sockfd, F_SETFL, flags); // 3.写回新标志
-    // FIXME check
+      // close-on-exec
+      // 设置执行时关闭
+      flags = ::fcntl(sockfd, F_GETFD, 0);  // 1.读取当前的文件描述符标志
+      flags |= FD_CLOEXEC;                  // 2.追加 close-on-exec 标志:有什么用：当当前进程调用 exec* 系列函数替换成新程序时，内核会自动关闭这个 sockfd，防止子进程意外继承父进程的网络连接或占着端口/fd 不放。
+      ret = ::fcntl(sockfd, F_SETFD, flags);  // 3.写回新标志
+      // FIXME check
 
-    // close-on-exec
-    flags = ::fcntl(sockfd, F_GETFD, 0);  // 1.读取当前的文件描述符标志
-    flags |= FD_CLOEXEC;                  // 2.追加 close-on-exec 标志:有什么用：当当前进程调用 exec* 系列函数替换成新程序时，内核会自动关闭这个 sockfd，防止子进程意外继承父进程的网络连接或占着端口/fd 不放。
-    ret = ::fcntl(sockfd, F_SETFD, flags);  // 3.写回新标志
-    // FIXME check
-
-    (void)ret;
-  }
-#endif
+      (void)ret;
+    }
+  #endif
 
 }  // namespace
 
@@ -100,7 +104,7 @@ const struct sockaddr_in6* sockets::sockaddr_in6_cast(const struct sockaddr* add
 // 1.创建网络文件描述符
 // 2.网络文件描述符的属性已经设置好了
 // 3.明确是TCP协议
-int sockets::createNonblockingOrDie(sa_family_t family)
+int sockets::createNonblockingOrDie(sa_family_t family) // 文件描述符创建失败直接退出
 {
 #if VALGRIND
   int sockfd = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
@@ -109,9 +113,14 @@ int sockets::createNonblockingOrDie(sa_family_t family)
     LOG_SYSFATAL << "sockets::createNonblockingOrDie";
   }
 
+  // 非阻塞和SOCK_CKOEXEC
   setNonBlockAndCloseOnExec(sockfd);
+
 #else
   // 创建网络文件描述符：直接设置好流是协议，非阻塞，防止子进程占着，明确是TCP协议
+  // socket创建网络文件描述符，可以直接在第二个参数设置网络文件描述符的属性，第三个参数明确设置为TCP协议
+  // SOCK_CLOEXEC 的全称是 Socket Close On Exec，表示当进程成功执行 exec 系列函数时，自动关闭该文件描述符。
+  // 三个宏：SOCK_STREAM, SOCK_NONBLOCK,SOCK_CLOEXEC
   int sockfd = ::socket(family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, IPPROTO_TCP);
   if (sockfd < 0)
   {
@@ -122,7 +131,7 @@ int sockets::createNonblockingOrDie(sa_family_t family)
 }
 
 // bind:将网络文件描述符和网络地址进行bind
-void sockets::bindOrDie(int sockfd, const struct sockaddr* addr)
+void sockets::bindOrDie(int sockfd, const struct sockaddr* addr) // socket和add绑定失败直接退出
 {
     // 统一使用 IPv6 地址结构体的大小，兼容 IPv4 和 IPv6
     // 1. sockaddr_in  为 16 字节
@@ -138,7 +147,7 @@ void sockets::bindOrDie(int sockfd, const struct sockaddr* addr)
 }
 
 // 网络文件描述符开始监听：全连接数量为5
-void sockets::listenOrDie(int sockfd)
+void sockets::listenOrDie(int sockfd) // 不能监听直接退出
 {
   int ret = ::listen(sockfd, SOMAXCONN); // 开始监听 SONAXCONN 5
   if (ret < 0)
@@ -152,6 +161,7 @@ void sockets::listenOrDie(int sockfd)
 // 并在创建该连接套接字时原子地加上“非阻塞”和“执行时关闭”标志。
 int sockets::accept(int sockfd, struct sockaddr_in6* addr)
 {
+  // 新链接的属性，
   socklen_t addrlen = static_cast<socklen_t>(sizeof *addr);
 #if VALGRIND || defined (NO_ACCEPT4)
   int connfd = ::accept(sockfd, sockaddr_cast(addr), &addrlen);
@@ -173,7 +183,7 @@ int sockets::accept(int sockfd, struct sockaddr_in6* addr)
       case EPERM:
       case EMFILE: // per-process lmit of open file desctiptor ???
         // expected errors
-        errno = savedErrno;
+        errno = savedErrno; // 保存错误码
         break;
       case EBADF:
       case EFAULT:
@@ -191,6 +201,7 @@ int sockets::accept(int sockfd, struct sockaddr_in6* addr)
         break;
     }
   }
+
   return connfd;
 }
 
@@ -200,13 +211,19 @@ int sockets::connect(int sockfd, const struct sockaddr* addr)
   return ::connect(sockfd, addr, static_cast<socklen_t>(sizeof(struct sockaddr_in6)));
 }
 
+
 // read
 ssize_t sockets::read(int sockfd, void *buf, size_t count)
 {
   return ::read(sockfd, buf, count);
 }
 
-// readv
+// readv 分散读取
+// struct iovec
+// {
+//     void*  iov_base; // 缓冲区起始地址
+//     size_t iov_len;  // 缓冲区长度
+// };
 ssize_t sockets::readv(int sockfd, const struct iovec *iov, int iovcnt)
 {
   return ::readv(sockfd, iov, iovcnt);
@@ -238,7 +255,7 @@ void sockets::shutdownWrite(int sockfd)
 }
 
 // 取出ip和port
-// 127.0.0.1:8080
+// [127.0.0.1]:8080
 void sockets::toIpPort(char* buf, size_t size, const struct sockaddr* addr)
 {
   // ipv6
@@ -260,7 +277,7 @@ void sockets::toIpPort(char* buf, size_t size, const struct sockaddr* addr)
   const struct sockaddr_in* addr4 = sockaddr_in_cast(addr);
   uint16_t port = sockets::networkToHost16(addr4->sin_port);
   assert(size > end);
-  snprintf(buf+end, size-end, ":%u", port);
+  snprintf(buf+end, size-end, ":%u", port); // 格式化
 }
 
 // 取出ip
@@ -305,11 +322,12 @@ void sockets::fromIpPort(const char* ip, uint16_t port, struct sockaddr_in6* add
   }
 }
 
+// 非阻塞 connect 之后，epoll 通知 socket 可写，是否代表连接成功？
 // 一句话概括：这段代码的作用是读取并清空（消费掉）socket 上挂起的异步/底层错误码，
 // 调用失败时退化返回当前的 errno。
 int sockets::getSocketError(int sockfd)
 {
-  int optval;
+  int optval = 0;
   socklen_t optlen = static_cast<socklen_t>(sizeof optval);
 
   if (::getsockopt(sockfd, SOL_SOCKET, SO_ERROR, &optval, &optlen) < 0)
@@ -349,6 +367,7 @@ struct sockaddr_in6 sockets::getPeerAddr(int sockfd)
   return peeraddr;
 }
 
+// 判断是否自连接
 bool sockets::isSelfConnect(int sockfd)
 {
   // 本地地址
@@ -359,7 +378,7 @@ bool sockets::isSelfConnect(int sockfd)
 
   // ipv4
   // 判断两端的地址是否相同
-  if (localaddr.sin6_family == AF_INET)
+  if (localaddr.sin6_family == AF_INET) // ipv4
   {
     const struct sockaddr_in* laddr4 = reinterpret_cast<struct sockaddr_in*>(&localaddr);
     const struct sockaddr_in* raddr4 = reinterpret_cast<struct sockaddr_in*>(&peeraddr);

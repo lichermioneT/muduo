@@ -99,8 +99,7 @@ void Socket::shutdownWrite()
 void Socket::setTcpNoDelay(bool on)
 {
   int optval = on ? 1 : 0;
-  ::setsockopt(sockfd_, IPPROTO_TCP, TCP_NODELAY,
-               &optval, static_cast<socklen_t>(sizeof optval));
+  ::setsockopt(sockfd_, IPPROTO_TCP, TCP_NODELAY, &optval, static_cast<socklen_t>(sizeof optval));
   // FIXME CHECK
 }
 
@@ -108,8 +107,7 @@ void Socket::setTcpNoDelay(bool on)
 void Socket::setReuseAddr(bool on)
 {
   int optval = on ? 1 : 0;
-  ::setsockopt(sockfd_, SOL_SOCKET, SO_REUSEADDR,
-               &optval, static_cast<socklen_t>(sizeof optval));
+  ::setsockopt(sockfd_, SOL_SOCKET, SO_REUSEADDR, &optval, static_cast<socklen_t>(sizeof optval));
   // FIXME CHECK
 }
 
@@ -135,8 +133,6 @@ void Socket::setReusePort(bool on)
 void Socket::setKeepAlive(bool on)
 {
   int optval = on ? 1 : 0;
-  ::setsockopt(sockfd_, SOL_SOCKET, SO_KEEPALIVE,
-               &optval, static_cast<socklen_t>(sizeof optval));
+  ::setsockopt(sockfd_, SOL_SOCKET, SO_KEEPALIVE, &optval, static_cast<socklen_t>(sizeof optval));
   // FIXME CHECK
 }
-
