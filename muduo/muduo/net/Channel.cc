@@ -173,6 +173,7 @@ string Channel::eventsToString() const
 }
 
 // 格式化文件描述符的信息
+// 流式读取字符
 string Channel::eventsToString(int fd, int ev)
 {
   std::ostringstream oss;

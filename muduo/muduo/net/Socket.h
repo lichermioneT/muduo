@@ -15,10 +15,8 @@
 
 struct tcp_info;
 
-namespace muduo
+namespace muduo::net
 {
-  namespace net
-  {
     class InetAddress;
     // 这个对象不能够进行拷贝和赋值。因为有文件描述符。
     class Socket : noncopyable
@@ -37,6 +35,7 @@ namespace muduo
       bool getTcpInfo(struct tcp_info*) const;
 
       // 把信息信息格式化到buf里面
+      // buf输出型参数
       bool getTcpInfoString(char* buf, int len) const;
 
       // sockfd_和 addr_进行绑定
@@ -65,8 +64,7 @@ namespace muduo
       const int sockfd_;  // 文件描述符
     };
 
-  }  // namespace net
-}  // namespace muduo
+}  // namespace muduo::net
 
 #endif  // MUDUO_NET_SOCKET_H
 

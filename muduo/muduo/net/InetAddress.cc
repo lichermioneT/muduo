@@ -55,7 +55,7 @@ InetAddress::InetAddress(StringArg ip, uint16_t portArg, bool ipv6)
   }
   else
   {
-    memZero(&addr_, sizeof addr_);      // 置零
+    memZero(&addr_, sizeof addr_);                    // 置零
     sockets::fromIpPort(ip.c_str(), portArg, &addr_); // inet_pton:将字符串ip转成数字
   }
 }

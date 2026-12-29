@@ -6,16 +6,16 @@
 
 #include <netinet/in.h>
 
-namespace muduo
+
+namespace muduo::net::sockets
 {
-  namespace net
-  {
-    namespace sockets
-    {
-      // 将sockaddr_in6转换为通用的地址
-      // struct sockaddr_in6*---struct sockaddr*
-      const struct sockaddr* sockaddr_cast(const struct sockaddr_in6* addr);
-    }
+    // 将sockaddr_in6转换为通用的地址
+    // struct sockaddr_in6*---struct sockaddr*
+    const struct sockaddr* sockaddr_cast(const struct sockaddr_in6* addr);
+}
+
+namespace muduo::net
+{
     // 这个类只允许：拷贝和赋值。
     // 成员属性只是一个sockaddr_in/sockaddr_in6结构体
     // 整个类主要是：初始化socaddr_in, sockaddr_in6。然后得到AF_INT,IP,PORT信息
@@ -90,8 +90,7 @@ namespace muduo
           struct sockaddr_in6 addr6_;
         };
     };
-  }  // namespace net
-}  // namespace muduo
+}   // namespace muduo
 
 #endif  // MUDUO_NET_INETADDRESS_H
 // 总结

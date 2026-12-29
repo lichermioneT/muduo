@@ -7,10 +7,8 @@
 #include <functional>
 #include <memory>
 
-namespace muduo
+namespace muduo::net
 {
-  namespace net
-  {
       class EventLoop;
 
       // Channel 负责管理一个文件描述符所关注的事件，以及事件发生后应该执行的回调函数。
@@ -136,13 +134,15 @@ namespace muduo
         bool addedToLoop_;        // 是否已加入事件循环管理
 
         // 回调函数
-        ReadEventCallback readCallback_; // 读事件回调
+        ReadEventCallback readCallback_; // 读事件回调，带时间
         EventCallback writeCallback_;    // 写事件回调
         EventCallback closeCallback_;    // 关闭事件回调
         EventCallback errorCallback_;    // 错误事件回调
+        // c++11
+        // using EventCallback = std::function<void()>;
+        // using ReadEventCallback = std::function<void(Timestamp)>;
     };
 
-  }  // namespace net
-}  // namespace muduo
+}  // namespace muduo::net
 
 #endif  // MUDUO_NET_CHANNEL_H

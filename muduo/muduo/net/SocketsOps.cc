@@ -27,8 +27,12 @@ namespace
   typedef struct sockaddr SA;
   // using SA = strcut sockaddr;
 
+  // Valgrind 调试工具的名称 启用针对 Valgrind 的兼容代码
+  // No accept4  表示当前环境不支持或不使用 accept4()
+
   // 没有定义这两个宏，
   // 就需要fcntl函数进行控制网络文件描述符的属性
+  // 
   #if VALGRIND || defined (NO_ACCEPT4)
     void setNonBlockAndCloseOnExec(int sockfd)
     {

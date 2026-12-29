@@ -13,14 +13,10 @@
 
 #include <arpa/inet.h>
 
-namespace muduo
+namespace muduo::net::sockets
 {
-    namespace net
-    {
-        namespace sockets
-        {
-            // 创建一个网络文件描述符: 属性已经设置好了，明确是TCP协议
-            // 这是监听的文件描述符
+        // 创建一个网络文件描述符: 属性已经设置好了，明确是TCP协议
+        // 这是监听的文件描述符
 
         // 1.创建
             int createNonblockingOrDie(sa_family_t family);
@@ -104,9 +100,7 @@ namespace muduo
             // 判断是否自连接
             bool isSelfConnect(int sockfd);
 
-        }  // namespace sockets
-    }  // namespace net
-}  // namespace muduo
+}  // namespace muduo::net::sockets
 
 #endif  // MUDUO_NET_SOCKETSOPS_H
 

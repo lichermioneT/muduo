@@ -4,15 +4,11 @@
 #include <stdint.h>
 #include <endian.h>
 
-namespace muduo
+namespace muduo::net::sockest
 {
-  namespace net
-  {
-    namespace sockets
-    {
-      #pragma GCC diagnostic push
-      #pragma GCC diagnostic ignored "-Wconversion"
-      #pragma GCC diagnostic ignored "-Wold-style-cast"
+      #pragma GCC diagnostic push                          // 保存当前编译器的警告设置
+      #pragma GCC diagnostic ignored "-Wconversion"        // 忽略可能改变数值的隐式类型转换警告
+      #pragma GCC diagnostic ignored "-Wold-style-cast"    // 忽略 C 风格强制类型转换警告
 
       // h to b e
       // host to big endpoint
@@ -53,11 +49,8 @@ namespace muduo
         return be16toh(net16);
       }
 
-      #pragma GCC diagnostic pop
-
-    }  // namespace sockets
-  }  // namespace net
-}  // namespace muduo
+      #pragma GCC diagnostic pop               // 恢复之前保存的警告设置
+}  // namespace muduo::net::sockets
 
 #endif  // MUDUO_NET_ENDIAN_H
 
