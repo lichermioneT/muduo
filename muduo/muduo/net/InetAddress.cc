@@ -18,9 +18,9 @@ using namespace muduo::net;
 
 // 静态断言：发生在编译链接期间
 static_assert(sizeof(InetAddress) == sizeof(struct sockaddr_in6),"InetAddress is same size as sockaddr_in6");  // 静态断言ipv6地址的大小
-static_assert(offsetof(sockaddr_in, sin_family) == 0, "sin_family offset 0");       // 静态ipv4断言协议的偏移量
-static_assert(offsetof(sockaddr_in6, sin6_family) == 0, "sin6_family offset 0");    // 静态ipv6断言协议的偏移量
-static_assert(offsetof(sockaddr_in, sin_port) == 2, "sin_port offset 2");           // 静态端口的偏移量
+static_assert(offsetof(sockaddr_in, sin_family) == 0, "sin_family offset 0");       // 静态断言ipv4断言协议的偏移量
+static_assert(offsetof(sockaddr_in6, sin6_family) == 0, "sin6_family offset 0");    // 静态断言ipv6断言协议的偏移量
+static_assert(offsetof(sockaddr_in, sin_port) == 2, "sin_port offset 2");           // 静态断言端口的偏移量
 static_assert(offsetof(sockaddr_in6, sin6_port) == 2, "sin6_port offset 2");        // 静态断言端口的偏移量
 
 InetAddress::InetAddress(uint16_t portArg, bool loopbackOnly, bool ipv6)
@@ -105,13 +105,16 @@ uint16_t InetAddress::port() const
 // 每一个线程独立一块空间
 // 线程局部存储，每个线程拥有独立的64KB缓冲区
 // 用于保存主机名、IP地址等解析结果数据
+
 static __thread char t_resolveBuffer[64 * 1024];
+
+// InetAddress* out输出型参数
 bool InetAddress::resolve(StringArg hostname, InetAddress* out)
 {
   assert(out != NULL);
-  struct hostent hent;       // 定义结构体
-  struct hostent* he = NULL; // 定义指针
-  int herrno = 0;            // 定义错误码
+  struct hostent hent;          // 定义结构体
+  struct hostent* he = NULL;    // 定义指针
+  int herrno = 0;               // 定义错误码
   memZero(&hent, sizeof(hent)); // 结构体置零
 
   // 开始解析
@@ -121,7 +124,9 @@ bool InetAddress::resolve(StringArg hostname, InetAddress* out)
   if (ret == 0 && he != NULL)
   {
     assert(he->h_addrtype == AF_INET && he->h_length == sizeof(uint32_t));
+
     out->addr_.sin_addr = *reinterpret_cast<struct in_addr*>(he->h_addr);
+    
     return true;
   }
   else

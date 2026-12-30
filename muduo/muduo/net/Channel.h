@@ -19,6 +19,7 @@ namespace muduo::net
       {
       public:
         // 可调用对象,回调函数
+        // 这是IO事件
         typedef std::function<void()> EventCallback;
         typedef std::function<void(Timestamp)> ReadEventCallback;
 
@@ -28,7 +29,8 @@ namespace muduo::net
 
         Channel(EventLoop* loop, int fd);
         ~Channel();
-
+        
+        // 执行IO事件:读，写，错误，关闭。
         void handleEvent(Timestamp receiveTime);
 
         // 这些函数的作用就是注册回调。

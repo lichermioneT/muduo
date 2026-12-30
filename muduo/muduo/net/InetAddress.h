@@ -59,7 +59,6 @@ namespace muduo::net
       // 套接字结构体
       // 这里是为了得到 整个ip地址，方便我们bind的时候直接得到。
       // 这里已经强转为通用结构体
-
 // 得到通用地址
       const struct sockaddr* getSockAddr() const { return sockets::sockaddr_cast(&addr6_); }
 

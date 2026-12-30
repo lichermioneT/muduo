@@ -112,7 +112,6 @@ void Channel::handleEvent(Timestamp receiveTime)
         // 未绑定对象，直接处理事件
         handleEventWithGuard(receiveTime);
     }
-
     // 函数结束后guard自动析构
 }
 
@@ -130,7 +129,8 @@ void Channel::handleEventWithGuard(Timestamp receiveTime)
       LOG_WARN << "fd = " << fd_ << " Channel::handle_event() POLLHUP";
     }
 
-    if (closeCallback_) closeCallback_();
+    if (closeCallback_) 
+      closeCallback_();
   }
 
   // 处理无效文件描述符 POLLNVAL

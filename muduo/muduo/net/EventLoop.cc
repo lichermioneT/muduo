@@ -108,6 +108,7 @@ EventLoop::EventLoop()
     // 将eventfd封装成Channel
     wakeupChannel_(new Channel(this, wakeupFd_)),
     
+    // 当前激活的事件
     currentActiveChannel_(NULL)
 {
   // 1.提示EventLoop已经构造完成了
@@ -128,12 +129,12 @@ EventLoop::EventLoop()
   // 3.注册唤醒线程的事件
   // channel的注册读事件
 
-  // eventfd的读事件
+// eventfd的读事件
   wakeupChannel_->setReadCallback(std::bind(&EventLoop::handleRead, this));
 
   // we are always reading the wakeupfd
   // 4.开启读事件的监听，设置开始处理读事件
-  // 关注eventfd的事件
+// 关注eventfd的事件
   wakeupChannel_->enableReading();
 }
 
@@ -190,19 +191,22 @@ void EventLoop::loop()
 
 // 4. 遍历所有就绪事件
     eventHandling_ = true;
+    
     for (Channel* channel : activeChannels_)
     {
       currentActiveChannel_ = channel;
 
-       // 5. 调用对应的回调函数
-      currentActiveChannel_->handleEvent(pollReturnTime_);
+       // 5. 调用对应的回调函数,
+       // handleEvent() 处理的是已经发生的 IO 事件
+      currentActiveChannel_->handleEvent(pollReturnTime_);  // 执行Channel中绑定的回调函数
     }
 
     currentActiveChannel_ = NULL;
     eventHandling_ = false;
 
 // 6. 执行待处理任务
-    doPendingFunctors();
+    // doPendingFunctors() 处理的是主动提交给当前 IO 线程执行的任务。
+    doPendingFunctors();  // 执行vector中保存的回调函数
   }
 
   LOG_TRACE << "EventLoop " << this << " stop looping";
@@ -246,12 +250,14 @@ void EventLoop::queueInLoop(Functor cb)
   }
 }
 
+// 
 size_t EventLoop::queueSize() const
 {
   MutexLockGuard lock(mutex_);
   return pendingFunctors_.size();
 }
 
+// 
 TimerId EventLoop::runAt(Timestamp time, TimerCallback cb)
 {
   return timerQueue_->addTimer(std::move(cb), time, 0.0);
@@ -288,7 +294,7 @@ void EventLoop::removeChannel(Channel* channel)
   if (eventHandling_)
   {
     assert(currentActiveChannel_ == channel ||
-        std::find(activeChannels_.begin(), activeChannels_.end(), channel) == activeChannels_.end());
+           std::find(activeChannels_.begin(), activeChannels_.end(), channel) == activeChannels_.end());
   }
   poller_->removeChannel(channel);
 }
@@ -354,6 +360,7 @@ void EventLoop::doPendingFunctors()
   callingPendingFunctors_ = false;
 }
 
+// 打印日志信息
 void EventLoop::printActiveChannels() const
 {
   for (const Channel* channel : activeChannels_)

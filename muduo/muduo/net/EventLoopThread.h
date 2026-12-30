@@ -17,8 +17,10 @@
 
 namespace muduo::net
 {
+    // 事件循环
     class EventLoop;
 
+    // 禁止拷贝
     class EventLoopThread : noncopyable
     {
     public:
@@ -46,10 +48,10 @@ namespace muduo::net
       Condition cond_ GUARDED_BY(mutex_);
 
       ThreadInitCallback callback_;
-
     };
 
 }  // namespace muduo
 
 #endif  // MUDUO_NET_EVENTLOOPTHREAD_H
 
+// 它将线程创建、EventLoop 创建、线程同步以及 EventLoop 指针的获取封装到了一起。
