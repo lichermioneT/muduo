@@ -5,6 +5,9 @@
 #include "Endian.h"
 #include <cstring>
 #include <arpa/inet.h>
+#include <cerrno>
+#include <stdexcept>
+#include <system_error>
 
 using namespace muduo::net;
 using namespace muduo::net::sockets;
@@ -25,7 +28,18 @@ InetAddress::InetAddress(string ip, uint16_t port)
     memset(&addr_, 0, sizeof addr_);
     addr_.sin_family = AF_INET;
     addr_.sin_port = hostToNetwork16(port);
-    inet_pton(AF_INET, ip.c_str(), &addr_.sin_addr);
+    int ret = inet_pton(AF_INET, ip.c_str(), &addr_.sin_addr);
+
+    if(ret == 0)
+    {
+        throw std::invalid_argument("inet_pton" + ip);
+    }
+    else if(ret < 0)
+    {
+        // 1.错误编号  2.翻译字典  3.出错位置备注（缺省参数）
+        throw std::system_error(errno, std::generic_category(), "inet_pton failed");
+        throw std::system_error(errno, std::generic_category());
+    }
 }
 
 InetAddress::InetAddress(const struct sockaddr_in& addr)
@@ -40,7 +54,12 @@ sa_family_t InetAddress::family() const
 string InetAddress::toIp() const
 {
     char buf[INET_ADDRSTRLEN] = {0};
-    inet_ntop(AF_INET, &addr_.sin_addr, buf, INET_ADDRSTRLEN);
+    const char* ret = inet_ntop(AF_INET, &addr_.sin_addr, buf, INET_ADDRSTRLEN);
+    if(!ret)
+    {
+        throw std::system_error(errno, std::generic_category(), "inet_ntop failed");
+    }
+
     return buf;
 }
 
