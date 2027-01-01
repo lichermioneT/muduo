@@ -88,7 +88,7 @@ const struct sockaddr* sockets::sockaddr_cast(const struct sockaddr_in* addr)
 }
 
 // 将通用地址转换为ipv4
-const struct sockaddr_in* sockets::sockaddr_in_cast(const struct sockaddr*)
+const struct sockaddr_in* sockets::sockaddr_in_cast(const struct sockaddr* addr)
 {
   // 1.const struct sockaddr*---const void*
   // 2.const void*---const struct sockaddr_in* 
