@@ -36,7 +36,7 @@ namespace muduo::net
 
       uint32_t ipv4NetEndian() const;
 
-      uint16_t portNetEndian() const { return addr_.sin_port; }
+      uint16_t portNetEndian() const;
 
     private:
         struct sockaddr_in addr_;  

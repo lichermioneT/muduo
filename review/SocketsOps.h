@@ -49,6 +49,7 @@ namespace muduo::net::sockets
         // 4.连接关闭
             // TCP全双工：这里关闭一方的写功能
             void shutdownWrite(int sockfd);
+            void shutdownRead(int sockfd);
 
         // 5.地址转换
             // [127.0.0.1]:8080
@@ -89,11 +90,11 @@ namespace muduo::net::sockets
 
         // 7.状态查询
             // 本地的套接字地址
-            struct sockaddr_in6 getLocalAddr(int sockfd);
+            struct sockaddr_in getLocalAddr(int sockfd);
         
         // 7.状态查询
             // 对方的套接字地址
-            struct sockaddr_in6 getPeerAddr(int sockfd);
+            struct sockaddr_in getPeerAddr(int sockfd);
         
         // 7.状态查询
             // 本地和对方的套接字地址的 ip和port和本地的是否一样的 // error

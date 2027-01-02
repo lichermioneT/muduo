@@ -1,5 +1,5 @@
 test: main.cc
-	g++ main.cc Endiantest.cc -o test
+	g++ main.cc  InetAddress.cc SocketsOps.cc -o test
 
 .PHONY: clean
 clean:
